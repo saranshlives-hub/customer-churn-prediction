@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Churn Predictor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+  <div class="max-w-4xl mx-auto px-4 py-10">
+    <h1 class="text-3xl font-bold">Customer Churn Predictor</h1>
+    <p class="text-slate-500 mt-1 mb-6">Enter a customer's details to estimate how likely they are to leave.</p>
+
+    <form id="form" class="bg-white rounded-xl shadow p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <label class="block text-sm font-medium">Tenure (months)
+        <input type="number" name="tenure" min="0" max="100" value="5" required
+               class="mt-1 w-full border rounded px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">Monthly Charges ($)
+        <input type="number" step="0.01" name="MonthlyCharges" min="0" value="75" required
+               class="mt-1 w-full border rounded px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">Total Charges ($)
+        <input type="number" step="0.01" name="TotalCharges" min="0" value="375" required
+               class="mt-1 w-full border rounded px-3 py-2">
+      </label>
+      {% for name, choices in options.items() %}
+      <label class="block text-sm font-medium">{{ name }}
+        <select name="{{ name }}" class="mt-1 w-full border rounded px-3 py-2 bg-white">
+          {% for c in choices %}<option>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endfor %}
+      <div class="sm:col-span-2 lg:col-span-3">
+        <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded">Predict</button>
+      </div>
+    </form>
+
+    <div id="result" class="hidden mt-6 rounded-xl p-6 text-lg font-semibold"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const box = document.getElementById("result");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/predict", { method: "POST", body: new FormData(form) });
+      const data = await res.json();
+      box.classList.remove("hidden", "bg-red-100", "text-red-800", "bg-green-100", "text-green-800");
+      if (data.error) {
+        box.classList.add("bg-red-100", "text-red-800");
+        box.textContent = data.error;
+        return;
+      }
+      if (data.will_churn) {
+        box.classList.add("bg-red-100", "text-red-800");
+        box.textContent = `High churn risk: ${data.churn_probability}% probability. Consider a retention offer.`;
+      } else {
+        box.classList.add("bg-green-100", "text-green-800");
+        box.textContent = `Low churn risk: ${data.churn_probability}% probability. Customer likely to stay.`;
+      }
+    });
+  </script>
+</body>
+</html>
