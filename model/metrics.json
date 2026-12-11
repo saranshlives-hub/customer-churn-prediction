@@ -1,4 +1,6 @@
 {
+  "threshold": 0.22,
+  "fn_cost_ratio": 3,
   "best_params": {
     "select__k": 25,
     "model__subsample": 0.7,
@@ -14,10 +16,10 @@
       "false_positives": 104,
       "recall_churn": 0.5133689839572193
     },
-    "tuned_0.35": {
-      "false_negatives": 103,
-      "false_positives": 210,
-      "recall_churn": 0.7245989304812834
+    "tuned_0.22": {
+      "false_negatives": 64,
+      "false_positives": 321,
+      "recall_churn": 0.8288770053475936
     }
   }
 }

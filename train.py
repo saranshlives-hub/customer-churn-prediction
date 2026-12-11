@@ -16,7 +16,8 @@ from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.metrics import (classification_report, confusion_matrix,
                              roc_auc_score)
-from sklearn.model_selection import RandomizedSearchCV, train_test_split
+from sklearn.model_selection import (RandomizedSearchCV, StratifiedKFold,
+                                     cross_val_predict, train_test_split)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -24,9 +25,11 @@ RANDOM_STATE = 42
 DATA_PATH = os.path.join("data", "Telco-Customer-Churn.csv")
 MODEL_DIR = "model"
 
-# Threshold below 0.5 -> flag more customers as "will churn" (fewer false negatives).
-# Missing a churner costs more than a wasted retention offer.
-THRESHOLD = 0.35
+# Business assumption: missing a churner (false negative) costs this many times
+# more than sending a retention offer to someone who would have stayed (false positive).
+# The decision threshold is chosen to minimise total cost on TRAINING data only
+# (out-of-fold predictions), so the test set stays untouched until the final report.
+FN_COST_RATIO = 3
 
 NUMERIC = ["tenure", "MonthlyCharges", "TotalCharges"]
 CATEGORICAL = [
@@ -61,6 +64,19 @@ def build_pipeline():
     ])
 
 
+def choose_threshold(pipeline, X_train, y_train):
+    """Pick the probability cut-off that minimises FN_COST_RATIO*FN + FP
+    using 5-fold out-of-fold predictions on the training set."""
+    cv = StratifiedKFold(5, shuffle=True, random_state=RANDOM_STATE)
+    oof = cross_val_predict(pipeline, X_train, y_train, cv=cv,
+                            method="predict_proba")[:, 1]
+    grid = np.arange(0.10, 0.71, 0.01)
+    y = np.asarray(y_train)
+    costs = [FN_COST_RATIO * ((oof < t) & (y == 1)).sum() + ((oof >= t) & (y == 0)).sum()
+             for t in grid]
+    return float(round(grid[int(np.argmin(costs))], 2))
+
+
 def main():
     X, y = load_data()
     print(f"Records: {len(X)} | churn rate: {y.mean():.1%}")
@@ -84,9 +100,12 @@ def main():
     print("Best params:", search.best_params_)
     print(f"Best CV ROC-AUC: {search.best_score_:.4f}")
 
+    threshold = choose_threshold(best, X_train, y_train)
+    print(f"Chosen threshold (cost ratio {FN_COST_RATIO}:1, from training data): {threshold}")
+
     proba = best.predict_proba(X_test)[:, 1]
     results = {"roc_auc": float(roc_auc_score(y_test, proba))}
-    for name, thr in [("default_0.50", 0.5), (f"tuned_{THRESHOLD:.2f}", THRESHOLD)]:
+    for name, thr in [("default_0.50", 0.5), (f"tuned_{threshold:.2f}", threshold)]:
         pred = (proba >= thr).astype(int)
         tn, fp, fn, tp = confusion_matrix(y_test, pred).ravel()
         print(f"\n--- Threshold {thr} ---")
@@ -97,10 +116,11 @@ def main():
     print("Test ROC-AUC:", round(results["roc_auc"], 4))
 
     os.makedirs(MODEL_DIR, exist_ok=True)
-    joblib.dump({"pipeline": best, "threshold": THRESHOLD},
+    joblib.dump({"pipeline": best, "threshold": threshold},
                 os.path.join(MODEL_DIR, "churn_model.joblib"))
     with open(os.path.join(MODEL_DIR, "metrics.json"), "w") as f:
-        json.dump({"best_params": {k: (v.item() if isinstance(v, np.generic) else v)
+        json.dump({"threshold": threshold, "fn_cost_ratio": FN_COST_RATIO,
+                   "best_params": {k: (v.item() if isinstance(v, np.generic) else v)
                                    for k, v in search.best_params_.items()},
                    "test": results}, f, indent=2)
     print("\nSaved model/churn_model.joblib")

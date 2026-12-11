@@ -13,6 +13,8 @@ from train import CATEGORICAL, NUMERIC
 app = Flask(__name__)
 
 MODEL_PATH = os.path.join("model", "churn_model.joblib")
+if not os.path.exists(MODEL_PATH):
+    raise SystemExit(f"Model file not found at '{MODEL_PATH}'. Run `python train.py` first.")
 bundle = joblib.load(MODEL_PATH)
 pipeline, THRESHOLD = bundle["pipeline"], bundle["threshold"]
 
@@ -38,10 +40,22 @@ OPTIONS = {
 }
 
 
+# Allowed ranges for numeric inputs
+RANGES = {"tenure": (0, 100), "MonthlyCharges": (0, 500), "TotalCharges": (0, 20000)}
+
+
 def predict(form):
-    row = {c: form[c] for c in CATEGORICAL}
+    row = {}
+    for c in CATEGORICAL:
+        if form[c] not in OPTIONS[c]:
+            raise ValueError(f"{c} must be one of {OPTIONS[c]}")
+        row[c] = form[c]
     for c in NUMERIC:
-        row[c] = float(form[c])
+        value = float(form[c])
+        low, high = RANGES[c]
+        if not low <= value <= high:
+            raise ValueError(f"{c} must be between {low} and {high}")
+        row[c] = value
     prob = float(pipeline.predict_proba(pd.DataFrame([row]))[0, 1])
     return {"churn_probability": round(prob * 100, 1),
             "will_churn": prob >= THRESHOLD}
@@ -61,4 +75,5 @@ def predict_route():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug mode only when FLASK_DEBUG=1 (never in production)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

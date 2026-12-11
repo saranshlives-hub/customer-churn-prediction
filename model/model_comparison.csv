@@ -1,5 +1,5 @@
-Model,CV ROC-AUC,Test ROC-AUC,Recall @0.5,Precision @0.5,Recall @0.35,Precision @0.35
-Logistic Regression,0.846,0.842,0.559,0.657,0.706,0.543
-Random Forest,0.845,0.842,0.511,0.661,0.719,0.563
-Gradient Boosting,0.848,0.843,0.516,0.666,0.703,0.564
-XGBoost,0.846,0.844,0.516,0.659,0.714,0.554
+Model,CV ROC-AUC,Test ROC-AUC,Chosen threshold,Recall @0.5,Precision @0.5,Recall @chosen,Precision @chosen
+Logistic Regression,0.846,0.842,0.28,0.559,0.657,0.778,0.517
+Random Forest,0.845,0.842,0.24,0.511,0.661,0.829,0.494
+Gradient Boosting,0.848,0.843,0.28,0.516,0.666,0.773,0.528
+XGBoost,0.846,0.844,0.26,0.516,0.659,0.789,0.513

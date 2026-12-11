@@ -7,10 +7,10 @@ An end-to-end machine learning project that predicts whether a telecom customer 
 | Metric | Value |
 |---|---|
 | ROC-AUC | 0.84 |
-| Churn recall @ default threshold (0.50) | 51% (182 churners missed) |
-| Churn recall @ tuned threshold (0.35) | 72% (103 churners missed) |
+| Churn recall @ default threshold (0.50) | 51% (182 churners missed, 104 false alarms) |
+| Churn recall @ chosen threshold (0.22) | 83% (64 churners missed, 321 false alarms) |
 
-Missing a customer who is about to leave costs more than sending a retention offer to someone who would have stayed, so the decision threshold was lowered to reduce false negatives, at the cost of more false positives.
+**How the threshold was chosen:** I assumed a missed churner costs 3x as much as a wasted retention offer, then picked the threshold that minimises that cost using out-of-fold predictions on the *training* set only. The test set was used once, for the final report. The 3:1 ratio is a business assumption (`FN_COST_RATIO` in `train.py`); change it and re-run to see the trade-off move. Precision drops to about 49%, so roughly half of flagged customers would have stayed.
 
 ## Tech Stack
 Python, pandas, scikit-learn, XGBoost, SHAP, Flask, Tailwind CSS (CDN)
@@ -20,14 +20,14 @@ Python, pandas, scikit-learn, XGBoost, SHAP, Flask, Tailwind CSS (CDN)
 2. **Preprocessing**: fix blank `TotalCharges`, scale numeric features, one-hot encode categoricals.
 3. **Feature selection**: `SelectKBest` (ANOVA F-test).
 4. **Model**: `GradientBoostingClassifier`, tuned with `RandomizedSearchCV` (20 candidates, 5-fold CV, ROC-AUC).
-5. **Threshold tuning**: probability cut-off lowered to 0.35 to catch more churners.
+5. **Threshold selection**: cost-based, using out-of-fold predictions on training data (no test-set leakage).
 6. **Serving**: the whole pipeline is saved with joblib and loaded by a Flask app.
 
 ## Analysis Notebooks
 | Notebook | What it does |
 |---|---|
 | `notebooks/01_eda.ipynb` | Who churns and why: contract, tenure, services, payment method |
-| `notebooks/02_model_comparison.ipynb` | Logistic Regression vs Random Forest vs Gradient Boosting vs XGBoost (all about 0.84 ROC-AUC), plus threshold trade-off |
+| `notebooks/02_model_comparison.ipynb` | Logistic Regression vs Random Forest vs Gradient Boosting vs XGBoost (all about 0.84 ROC-AUC), plus cost-based threshold selection |
 | `notebooks/03_shap_explainability.ipynb` | SHAP explanations: global drivers and per-customer reasons |
 
 ## Project Structure
@@ -47,7 +47,7 @@ Python, pandas, scikit-learn, XGBoost, SHAP, Flask, Tailwind CSS (CDN)
 ```bash
 pip install -r requirements.txt        # add requirements-notebooks.txt to run the notebooks
 python train.py     # trains and saves model/churn_model.joblib
-python app.py       # open http://127.0.0.1:5000
+python app.py       # open http://127.0.0.1:5000  (set FLASK_DEBUG=1 for debug mode)
 ```
 
 ## Future Improvements
