@@ -5,3 +5,6 @@ venv/
 .env
 .ipynb_checkpoints/
 .DS_Store
+
+# trained model is tied to the scikit-learn version; rebuild with `python train.py`
+model/*.joblib

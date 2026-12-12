@@ -1,5 +1,5 @@
-pandas
-numpy
-scikit-learn
-flask
-joblib
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.5
+flask>=3.0
+joblib>=1.3

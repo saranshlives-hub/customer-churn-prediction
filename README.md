@@ -45,10 +45,11 @@ Python, pandas, scikit-learn, XGBoost, SHAP, Flask, Tailwind CSS (CDN)
 
 ## Run Locally
 ```bash
-pip install -r requirements.txt        # add requirements-notebooks.txt to run the notebooks
-python train.py     # trains and saves model/churn_model.joblib
+pip install -r requirements.txt        # use requirements-notebooks.txt instead to run the notebooks
+python train.py     # trains and saves model/churn_model.joblib (about 1-2 minutes)
 python app.py       # open http://127.0.0.1:5000  (set FLASK_DEBUG=1 for debug mode)
 ```
+The trained model file is not committed: a saved scikit-learn model only loads on the same library version, so `train.py` rebuilds it for your environment. Run it before `app.py` and before the SHAP notebook.
 
 ## Future Improvements
 - Show SHAP reasons for each prediction inside the web app

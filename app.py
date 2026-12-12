@@ -15,7 +15,11 @@ app = Flask(__name__)
 MODEL_PATH = os.path.join("model", "churn_model.joblib")
 if not os.path.exists(MODEL_PATH):
     raise SystemExit(f"Model file not found at '{MODEL_PATH}'. Run `python train.py` first.")
-bundle = joblib.load(MODEL_PATH)
+try:
+    bundle = joblib.load(MODEL_PATH)
+except Exception as e:  # e.g. model trained with a different scikit-learn version
+    raise SystemExit(f"Could not load '{MODEL_PATH}' ({type(e).__name__}). "
+                     "Rebuild it for your environment with `python train.py`.")
 pipeline, THRESHOLD = bundle["pipeline"], bundle["threshold"]
 
 # Dropdown options shown on the form
